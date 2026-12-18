@@ -94,3 +94,5 @@ test('log order is bottom-up: same order as the profile means no difference', ()
   assert.equal(rep(FIX, [...IDS].reverse()).match.orderDiffers, true);
   assert.equal(rep().match.orderDiffers, false);
 });
+
+test('logActive is the loaded order top -> bottom', () => assert.deepEqual(rep().logActive, IDS));
