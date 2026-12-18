@@ -8,8 +8,9 @@ const { parseLog } = require('./lib/gamelog');
 const { buildReport } = require('./lib/logreport');
 const { summarise, RunHistory, compareRuns } = require('./lib/logruns');
 const { makeScrubber } = require('./lib/scrub');
+const { matchOrder } = require('./lib/logreport');
 const { buildMessage, askAdvisor, validateAdvice, PRICE_IN, PRICE_OUT } = require('./lib/advisor');
-const { KeyStore, importDispatchKey, psUnprotect } = require('./lib/apikey');
+const { KeyStore, hasCredentials, importDispatchKey, psUnprotect } = require('./lib/apikey');
 const { readModText } = require('./lib/modtext');
 const { evaluate } = require('./lib/compat');
 const sii = require('./lib/sii');
@@ -150,7 +151,9 @@ ipcMain.handle('game-log', (_e, game, activeIds) => {
   try { st = fs.statSync(p); text = fs.readFileSync(p, 'utf8'); } catch { delete lastLog[game]; return { found: false, path: p }; }
   const mods = [...(lastScan[game]?.mods.values() || [])];
   const report = buildReport(parseLog(text), mods, activeIds);
-  const { previous, current } = history().record(game, summarise(report, st));
+  // The first line ("log created on …") names the game session, so reads while the game runs replace each other.
+  const session = (/^.*log created on : (.+)$/m.exec(text.slice(0, 300)) || [])[1] || null;
+  const { previous, current } = history().record(game, summarise(report, { mtimeMs: st.mtimeMs, size: st.size, session }));
   const comparison = previous ? compareRuns(current, previous) : null;
   lastLog[game] = { report, comparison };
   return { found: true, path: p, when: st.mtimeMs, report, comparison };
@@ -163,12 +166,22 @@ function descriptionOf(mod) {
   return descCache.get(k);
 }
 
+// The log report, with its match against the load order as it is now (it may have been changed since the log was read).
+function currentReport(game, activeIds) {
+  const r = lastLog[game]?.report; if (!r) return null;
+  return { ...r, match: matchOrder(r.logActive || [], activeIds, r.session.loaded) };
+}
+
 ipcMain.handle('advisor-preview', (_e, game, profileFile, activeIds, findings) => {
   const scan = lastScan[game] || { mods: new Map(), ver: null };
-  const profile = findProfiles(game, docs()).find((p) => p.file === profileFile);
+  const profiles = findProfiles(game, docs());
+  const profile = profiles.find((p) => p.file === profileFile);
   const steamDirs = [...new Set([...steamRoots(), ...[...scan.mods.values()].map((m) => (/^(.*?)[\\/]steamapps[\\/]/i.exec(m.file || '') || [])[1]).filter(Boolean)])];
   const scrub = makeScrubber({
     profileName: profile?.name, profileDir: profile ? path.basename(profile.dir) : null,
+    // Every profile of this game, and the one the log was made with, in case it is another.
+    profileNames: [...profiles.map((p) => p.name), lastLog[game]?.report?.session?.profileName].filter(Boolean),
+    profileDirs: profiles.map((p) => path.basename(p.dir)),
     userName: os.userInfo().username, docsDir: docs(), steamDirs,
   });
   const active = activeIds.map((id) => {
@@ -179,10 +192,10 @@ ipcMain.handle('advisor-preview', (_e, game, profileFile, activeIds, findings) =
   for (const id of activeIds) { const t = descriptionOf(scan.mods.get(id)); if (t) descriptions[id] = t; }
   const msg = buildMessage({
     game, version: scan.ver, active, rules: readRules(readSettings(), game),
-    report: lastLog[game]?.report || null, comparison: lastLog[game]?.comparison || null, descriptions,
+    report: currentReport(game, activeIds), comparison: lastLog[game]?.comparison || null, descriptions,
   }, scrub);
   pendingAdvice[game] = { text: msg.text, activeIds: [...activeIds] };
-  return { estTokens: msg.estTokens, estCostUsd: Math.round((msg.estTokens * PRICE_IN + 3000 * PRICE_OUT) * 100) / 100, sent: msg.sent, haveKey: keys().has() };
+  return { estTokens: msg.estTokens, estCostUsd: Math.round((msg.estTokens * PRICE_IN + 3000 * PRICE_OUT) * 100) / 100, sent: msg.sent, haveKey: hasCredentials(keys()) };
 });
 
 function advisorClient() {

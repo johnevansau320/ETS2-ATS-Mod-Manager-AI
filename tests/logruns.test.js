@@ -17,7 +17,7 @@ test('summarise keeps counts and the active list', () => {
   assert.deepEqual(s.perMod, { a: 5 });
   assert.deepEqual(s.perKind, { o: 2 });
   assert.deepEqual(s.active, ['a', 'b']);
-  assert.deepEqual(s.stamp, { mtimeMs: 1, size: 10 });
+  assert.deepEqual(s.stamp, { mtimeMs: 1, size: 10, session: null });
 });
 
 test('recording the same run twice keeps one', () => {
@@ -60,4 +60,13 @@ test('unchanged mods are left out', () => {
   const s = summarise(report({ a: 5 }), { mtimeMs: 1, size: 1 });
   const c = compareRuns(s, s);
   assert.deepEqual(c.mods, []); assert.equal(c.orderChanged, false); assert.equal(c.errorsDelta, 0);
+});
+
+test('snapshots of one session replace each other', () => {
+  const h = new RunHistory(tmpFile());
+  h.record('ats', summarise(report({ a: 1 }), { mtimeMs: 1, size: 1, session: 'A' }));
+  h.record('ats', summarise(report({ a: 2 }), { mtimeMs: 2, size: 2, session: 'B' }));
+  const r = h.record('ats', summarise(report({ a: 9 }), { mtimeMs: 3, size: 3, session: 'B' }));
+  assert.equal(h.list('ats').length, 2);
+  assert.equal(r.current.perMod.a, 9); assert.equal(r.previous.perMod.a, 1);
 });

@@ -17,7 +17,7 @@ test('move_below upwards works too', () => assert.equal(ids(LogView.applySuggest
 test('other actions are left to the caller', () => {
   for (const a of ['deactivate', 'update', 'check']) assert.equal(LogView.applySuggestion(A, s(a, 'a')), null);
 });
-test('missing mods leave the list unchanged', () => assert.equal(ids(LogView.applySuggestion(A, s('move_above', 'x', 'a'))), 'abcd'));
+
 
 test('isApplied', () => {
   assert.equal(LogView.isApplied(A, s('move_above', 'a', 'b')), true);
@@ -67,4 +67,17 @@ test('names the profile the log was made with when it is another one', () => {
   const v = view(); v.report.match = { same: false, orderDiffers: false, onlyLog: ['x'], onlyProfile: [] };
   assert.match(LogView.panelHtml(v, esc, (id) => id, 'Other <p>'), /made with the profile <b>Demo-Driver_77<\/b>/);
   assert.ok(!/made with the profile/.test(LogView.panelHtml(v, esc, (id) => id, 'Demo-Driver_77')));
+});
+
+test('a move whose mod or target is missing returns null', () => {
+  assert.equal(LogView.applySuggestion(A, s('move_above', 'x', 'a')), null);
+  assert.equal(LogView.applySuggestion(A, s('move_below', 'a', 'x')), null);
+});
+
+test('withOrder recomputes the match for the order shown now', () => {
+  const v = view(); v.report.logActive = ['a', 'b']; v.report.session.loaded = true;
+  assert.equal(LogView.withOrder(v, ['a', 'b']).report.match.same, true);
+  const w = LogView.withOrder(v, ['b', 'a']);
+  assert.equal(w.report.match.orderDiffers, true); assert.equal(v.report.match.orderDiffers, false);
+  assert.equal(LogView.withOrder({ found: false }, ['a']).found, false);
 });

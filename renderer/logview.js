@@ -7,7 +7,7 @@
   function applySuggestion(active, s) {
     if (s.action !== 'move_above' && s.action !== 'move_below') return null;
     const from = idx(active, s.mod);
-    if (from < 0 || idx(active, s.target) < 0) return active.slice();
+    if (from < 0 || idx(active, s.target) < 0) return null;   // not in this load order (any more)
     const next = active.slice(), [m] = next.splice(from, 1);
     const t = idx(next, s.target);
     next.splice(s.action === 'move_above' ? t : t + 1, 0, m);
@@ -108,6 +108,23 @@
     return out.join('');
   }
 
-  const api = { applySuggestion, isApplied, panelHtml, suggestionsHtml };
+  // How the order the game loaded (top -> bottom) compares with an order shown now.
+  function matchOrder(logActive, profileActiveIds, loaded) {
+    if (!loaded) return { same: false, onlyLog: [], onlyProfile: [], orderDiffers: false };
+    const active = new Set(profileActiveIds), inLog = new Set(logActive);
+    const onlyLog = logActive.filter((id) => !active.has(id));
+    const onlyProfile = profileActiveIds.filter((id) => !inLog.has(id));
+    const sameSet = !onlyLog.length && !onlyProfile.length;
+    const orderDiffers = sameSet && logActive.join('\n') !== profileActiveIds.join('\n');
+    return { same: sameSet && !orderDiffers, onlyLog, onlyProfile, orderDiffers };
+  }
+  // The panel's view with its match worked out again for the load order shown now.
+  function withOrder(view, activeIds) {
+    if (!view || !view.found || !view.report) return view;
+    const r = view.report;
+    return { ...view, report: { ...r, match: matchOrder(r.logActive || [], activeIds, r.session.loaded) } };
+  }
+
+  const api = { applySuggestion, isApplied, panelHtml, suggestionsHtml, matchOrder, withOrder };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.LogView = api;
 })(typeof window !== 'undefined' ? window : globalThis);

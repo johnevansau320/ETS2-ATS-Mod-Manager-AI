@@ -61,3 +61,11 @@ test('no TS Dispatch key', async () => {
   await assert.rejects(importDispatchKey(appData(null), async () => KEY), /TS Dispatch has no saved API key\./);
   await assert.rejects(importDispatchKey(appData('TS-Dispatch', { ApiKeyProtected: '' }), async () => KEY), /TS Dispatch has no saved API key\./);
 });
+
+test('hasCredentials: saved key or environment key', () => {
+  const { hasCredentials } = require('../lib/apikey');
+  const m = memStore(); const k = new KeyStore(m.read, m.write, crypto);
+  assert.equal(hasCredentials(k, {}), false);
+  assert.equal(hasCredentials(k, { ANTHROPIC_API_KEY: 'sk-ant-x' }), true);
+  k.set(KEY); assert.equal(hasCredentials(k, {}), true);
+});

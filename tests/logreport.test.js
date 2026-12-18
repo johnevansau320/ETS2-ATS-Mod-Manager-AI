@@ -98,3 +98,12 @@ test('log order is bottom-up: same order as the profile means no difference', ()
 test('logActive is the loaded order top -> bottom', () => assert.deepEqual(rep().logActive, IDS));
 
 test('session keeps the profile name the log was made with', () => assert.equal(rep().session.profileName, 'Demo-Driver_77'));
+
+test('matchOrder recomputes the match for a new order', () => {
+  const { matchOrder } = require('../lib/logreport');
+  const r = rep();
+  assert.equal(matchOrder(r.logActive, IDS, true).same, true);
+  const m = matchOrder(r.logActive, [IDS[1], IDS[0], IDS[2], IDS[3]], true);
+  assert.equal(m.same, false); assert.equal(m.orderDiffers, true);
+  assert.equal(matchOrder([], IDS, false).same, false);
+});

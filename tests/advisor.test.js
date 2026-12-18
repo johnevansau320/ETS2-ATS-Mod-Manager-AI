@@ -96,3 +96,9 @@ test('validateAdvice hides unknown and self-targeted suggestions', () => {
   assert.equal(hidden, 3);
   assert.deepEqual(advice.suggestions.map((x) => x.action), ['move_above', 'deactivate', 'check']);
 });
+
+test('API errors show the API message, not raw JSON', async () => {
+  const body = { type: 'error', error: { type: 'invalid_request_error', message: 'Your credit balance is too low to access the Anthropic API.' } };
+  const r = await askAdvisor(fake(() => { throw Anthropic.APIError.generate(400, body, undefined, new Headers()); }).client, 'x');
+  assert.equal(r.message, 'Claude API error 400: Your credit balance is too low to access the Anthropic API.');
+});

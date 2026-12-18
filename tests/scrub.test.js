@@ -40,3 +40,15 @@ test('a short or common profile name does not eat words', () => {
   const t = makeScrubber({ profileName: 'Al' });
   assert.equal(t('Alaska Al drove'), 'Alaska <PROFILE> drove');
 });
+
+test('other profiles and any profile folder hex are removed', () => {
+  const t = makeScrubber({ profileNames: ['Other Guy'], profileDirs: ['4F7468657220477579'] });
+  const out = t("Other Guy /profiles/4F7468657220477579/x.sii /steam_profiles/0123ABCD99/y.sii");
+  assert.ok(!out.includes('Other Guy') && !out.includes('4F74') && !out.includes('0123ABCD99'));
+});
+test('Steam account numbers in userdata paths are removed', () =>
+  assert.ok(!makeScrubber({})('<STEAM>/userdata/12345678/270880/remote').includes('12345678')));
+test('a path ending at the user folder keeps no user name', () => {
+  const out = s('C:\\Users\\User');
+  assert.ok(!/[\\/]User(?!s)/.test(out) && out.includes('<USER>'), out);
+});

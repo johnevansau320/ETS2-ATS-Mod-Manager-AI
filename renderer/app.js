@@ -167,7 +167,7 @@ function render() {
   $('#dirty').hidden = !d; $('#save').disabled = !d || !state.profile;
   $('#undo').disabled = !state.undo.length; $('#redo').disabled = !state.redo.length;
   state.shownAvail = avail.map((m) => m.id);
-  if (state.logOpen) renderAdvice();
+  if (state.logOpen) { renderLogPanel(); renderAdvice(); }
 }
 
 // ---------- selection & events ----------
@@ -381,9 +381,19 @@ async function readLog() {
   $('#logBody').innerHTML = '<div class="lg-empty">Reading the game log…</div>';
   try { state.log = await api.gameLog(state.game, state.active.map((m) => m.id)); }
   catch (e) { state.log = null; $('#logBody').innerHTML = `<div class="lg-empty">Could not read the log: ${esc(cleanErr(e))}</div>`; return; }
-  $('#logBody').innerHTML = LogView.panelHtml(state.log, esc, nameOf, state.profile?.name) + '<div class="lg-ai" id="logAi" hidden></div>';
+  state.logOrder = null; renderLogPanel();
   renderAdvice();
   if (state.log.found) status(`Game log: ${state.log.report.totals.errors} errors, ${state.log.report.byMod.length} mods named in them.`);
+}
+// Draws the log report; again only when the load order changed, so the match line stays true to the order shown.
+function renderLogPanel() {
+  if (!state.log) return;
+  const ids = state.active.map((m) => m.id), key = ids.join('\n');
+  if (key === state.logOrder) return;
+  const body = $('#logBody'), top = body.scrollTop, ai = $('#logAi');
+  body.innerHTML = LogView.panelHtml(LogView.withOrder(state.log, ids), esc, nameOf, state.profile?.name);
+  body.appendChild(ai || Object.assign(document.createElement('div'), { className: 'lg-ai', id: 'logAi', hidden: true }));
+  body.scrollTop = top; state.logOrder = key;
 }
 function renderAdvice() {
   const box = $('#logAi'); if (!box) return;
@@ -406,6 +416,7 @@ function gotoMod(id) {
 function applySuggestion(i) {
   const s = state.advice?.advice?.suggestions[i]; if (!s) return;
   const next = LogView.applySuggestion(state.active, s);
+  if (!next && (s.action === 'move_above' || s.action === 'move_below')) return status(`${nameOf(s.mod)} or ${nameOf(s.target)} is not in this load order.`, true);
   if (next) { commit(next); gotoMod(s.mod); status(`Moved ${nameOf(s.mod)}. Undo with Ctrl+Z; nothing is saved until you press Save.`); }
   else if (s.action === 'deactivate') { deactivate([s.mod]); status(`Removed ${nameOf(s.mod)} from the load order. Undo with Ctrl+Z.`); }
   else { gotoMod(s.mod); if (s.action === 'update') status(`Use ⟳ on ${nameOf(s.mod)} to look for an update.`); }
@@ -451,8 +462,10 @@ $('#askSend').onclick = async () => {
   $('#askDlg').close();
   status('Asking Claude… this can take a minute.');
   $('#askAi').disabled = true;
+  const asked = { game: state.game, profile: state.profile?.file };
   try {
     const r = await api.askAdvisor(state.game);
+    if (asked.game !== state.game || asked.profile !== state.profile?.file) return status('The answer from Claude was for another profile, so it was set aside.');
     if (r.needKey) return showKeyDlg(r.message);
     state.advice = r; renderAdvice();
     $('#logAi')?.scrollIntoView({ block: 'start' });
