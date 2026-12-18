@@ -40,7 +40,7 @@ A compact mod manager for **Euro Truck Simulator 2** and **American Truck Simula
 
 ## Install
 
-Download **Truck Mod Manager AI Setup <version>.exe** from the [latest release](../../releases/latest) and run it, or use the portable zip (unzip anywhere and run `Truck Mod Manager AI.exe`).
+Download **TruckModManagerAISetup-<version>.exe** from the [latest release](../../releases/latest) and run it, or use the portable zip (unzip anywhere and run `Truck Mod Manager AI.exe`).
 
 The installer isn't code-signed, so Windows SmartScreen may say *Windows protected your PC*: click **More info**, then **Run anyway**.
 
