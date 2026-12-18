@@ -48,3 +48,8 @@ test('times span the session', () => {
   assert.equal(r.firstTime, 0);
   assert.ok(r.lastTime > 280);
 });
+
+test('a later active block replaces an earlier one', () => {
+  const t = FIX + '00:02:00.000 : [mods] Active 1 mods (local: 1, workshop: 0)\r\n00:02:00.000 : [mods] Active local mod Solo (name: Solo, version: 1, author: x)\r\n';
+  assert.deepEqual(parseLog(t).active.map((a) => a.pkg), ['Solo']);
+});

@@ -35,6 +35,7 @@ const MODS = [
   { id: 'mod_workshop_package.00000000E2BAFE4A', file: 'D:\\SteamLibrary\\steamapps\\workshop\\content\\270880\\3803861130\\universal.scs', source: 'STEAM', workshopId: '3803861130', name: 'Allan’s America Background Map' },
   { id: 'mod_workshop_package.00000000BFB1B32E', file: 'D:\\SteamLibrary\\steamapps\\workshop\\content\\270880\\3217770606\\universal.scs', source: 'STEAM', workshopId: '3217770606', name: 'Weather' },
 ];
-const IDS = MODS.map((m) => m.id);   // profile order top -> bottom matches the log order here
+// The log lists active mods bottom-up (as the profile file stores them); IDS is the app's top -> bottom order.
+const IDS = MODS.map((m) => m.id).reverse();
 
 module.exports = { FIX, FIX_DLC, many, MODS, IDS };
