@@ -6,7 +6,7 @@ A compact mod manager for **Euro Truck Simulator 2** and **American Truck Simula
 
 ![Truck Mod Manager AI](docs/screenshot.png)
 
-**New in 1.3.0:** the app is now called *Truck Mod Manager AI*. It installs over Truck Mod Manager and keeps its settings. *Log* reads the game's last `game.log.txt` and shows its errors grouped by mod, incompatible mods, and what changed since the previous run. *Ask AI* (optional, with your own Claude API key) suggests load-order changes you can apply with one click.
+**New in 1.3.0:** this is *Truck Mod Manager AI*, a separate app from Truck Mod Manager (which keeps *Check order* without AI). Both can be installed side by side. On its first start the AI app copies Truck Mod Manager's settings (extra mod folders, rules); after that each app keeps its own. *Log* reads the game's last `game.log.txt` and shows its errors grouped by mod, incompatible mods, and what changed since the previous run. *Ask AI* (optional, with your own Claude API key) suggests load-order changes you can apply with one click.
 
 **New in 1.2.0:** *Check order* finds mods that override each other, mods that have no effect, and fixes or patches that sit below the mod they change.
 

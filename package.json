@@ -22,7 +22,7 @@
   },
   "productName": "Truck Mod Manager AI",
   "build": {
-    "appId": "com.local.truckmodmanager",
+    "appId": "com.local.truckmodmanagerai",
     "productName": "Truck Mod Manager AI",
     "directories": {
       "output": "release"

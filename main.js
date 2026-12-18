@@ -8,6 +8,7 @@ const { parseLog } = require('./lib/gamelog');
 const { buildReport } = require('./lib/logreport');
 const { summarise, RunHistory, compareRuns } = require('./lib/logruns');
 const { makeScrubber } = require('./lib/scrub');
+const { copyEarlierSettings } = require('./lib/firstrun');
 const { matchOrder } = require('./lib/logreport');
 const { buildMessage, askAdvisor, validateAdvice, PRICE_IN, PRICE_OUT } = require('./lib/advisor');
 const { KeyStore, hasCredentials, importDispatchKey, psUnprotect } = require('./lib/apikey');
@@ -18,9 +19,11 @@ const { FileListCache, modFileSet } = require('./lib/modfiles');
 const { checkOrder } = require('./lib/ordercheck');
 const { readRules, writeRules } = require('./lib/settings');
 
-// Renamed to Truck Mod Manager AI in 1.3.0: keep using the settings folder of earlier versions
-// (extra mod folders, rules, caches). A --user-data-dir given on the command line still wins.
-if (!app.commandLine.hasSwitch('user-data-dir')) app.setPath('userData', path.join(app.getPath('appData'), 'Truck Mod Manager'));
+// Truck Mod Manager AI has its own settings folder; the first time, it copies Truck Mod Manager's settings.
+// Not in test runs with --user-data-dir, which must never read or copy the real settings.
+if (!app.commandLine.hasSwitch('user-data-dir')) {
+  try { copyEarlierSettings(path.join(app.getPath('appData'), 'Truck Mod Manager'), app.getPath('userData')); } catch { /* start with fresh settings */ }
+}
 
 const docs = () => app.getPath('documents');
 
