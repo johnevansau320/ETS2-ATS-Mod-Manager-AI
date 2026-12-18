@@ -40,6 +40,8 @@ the game, and the log only describes the order that was loaded. So the app is an
 - The user's profile name, Windows user name or folder paths leave the PC.
 - A suggestion is applied or saved without a click.
 - The API key is shown, logged, or reachable from the page (renderer).
+- A key ships with the app. The installer and repo contain no key; each person who uses Ask AI
+  supplies their own and pays for their own use. Without one, everything except Ask AI works.
 - AI output is trusted blindly: suggestions naming mods that aren't active are dropped.
 
 ## What the log contains (from the user's real ATS log, 4 Dec, 7,241 lines)
