@@ -404,7 +404,7 @@ function setLogOpen(open) {
   state.logOpen = open;
   $('#logPane').hidden = !open; $('#availPane').hidden = open;
   $('#log').classList.toggle('on', open);
-  if (open) readLog();
+  if (open) return readLog();
 }
 function gotoMod(id) {
   if (!state.active.some((m) => m.id === id)) return status(`${nameOf(id)} is not in the load order.`);
@@ -445,6 +445,12 @@ $('#keyDispatch').onclick = () => keyAction(() => api.importDispatchKey(), "TS D
 $('#keyRemove').onclick = () => keyAction(() => api.removeAdvisorKey(), 'Key removed.');
 $('#keyClose').onclick = () => $('#keyDlg').close();
 
+// Top-bar Ask AI: opens the Game log panel (and waits for the log) first, then asks as the panel's button does.
+$('#askTop').onclick = async () => {
+  if (!state.profile) return status('Choose a profile first.', true);
+  if (!state.logOpen) await setLogOpen(true);
+  $('#askAi').click();
+};
 $('#askAi').onclick = async () => {
   if (!state.profile) return;
   let p;
@@ -461,7 +467,7 @@ $('#askCancel').onclick = () => $('#askDlg').close();
 $('#askSend').onclick = async () => {
   $('#askDlg').close();
   status('Asking Claude… this can take a minute.');
-  $('#askAi').disabled = true;
+  $('#askAi').disabled = true; $('#askTop').disabled = true;
   const asked = { game: state.game, profile: state.profile?.file };
   try {
     const r = await api.askAdvisor(state.game);
@@ -471,7 +477,7 @@ $('#askSend').onclick = async () => {
     $('#logAi')?.scrollIntoView({ block: 'start' });
     status(r.ok ? `Claude suggested ${r.advice.suggestions.length} change${r.advice.suggestions.length === 1 ? '' : 's'}.` : r.message, !r.ok);
   } catch (e) { status(`Ask AI failed: ${cleanErr(e)}`, true); }
-  finally { $('#askAi').disabled = false; }
+  finally { $('#askAi').disabled = false; $('#askTop').disabled = false; }
 };
 
 loadGame();
