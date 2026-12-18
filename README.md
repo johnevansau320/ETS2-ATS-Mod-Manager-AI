@@ -1,6 +1,4 @@
-<img src="docs/icon.png" width="96" align="right" alt="">
-
-# Truck Mod Manager AI
+<p align="center"><img src="docs/logo.png" width="640" alt="Truck Mod Manager AI"></p>
 
 A compact mod manager for **Euro Truck Simulator 2** and **American Truck Simulator** on Windows. It shows every mod you have installed next to your profile's load order, so you can sort, enable and disable mods faster than in the game's own Mod Manager.
 
