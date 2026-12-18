@@ -10,6 +10,7 @@ const state = {
   onlyBad: false, gameVersion: null,
   findings: null,           // order check results by mod id; null = not checked since the mods were loaded
   onlyProblems: false, rules: [], pickRuleFor: null, checkToken: 0,
+  logOpen: false, log: null, advice: null,   // game log panel: last read log, last AI answer
 };
 const isBad = (id) => state.mods.get(id)?.compatInfo?.status === 'bad';
 const isProblem = (id) => OrderUtil.isProblem(state.findings?.[id]);
@@ -44,8 +45,10 @@ async function loadProfile(i) {
     state.saved = key(state.active);
     state.undo = []; state.redo = []; state.selA.clear(); state.selV.clear();
     resetCheck();
+    state.advice = null;
     render();
     status(`${p.name}: ${state.active.length} active, ${state.mods.size} installed.`);
+    if (state.logOpen) readLog();
   } catch (e) { state.active = []; render(); status(e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), true); }
 }
 
@@ -164,6 +167,7 @@ function render() {
   $('#dirty').hidden = !d; $('#save').disabled = !d || !state.profile;
   $('#undo').disabled = !state.undo.length; $('#redo').disabled = !state.redo.length;
   state.shownAvail = avail.map((m) => m.id);
+  if (state.logOpen) renderAdvice();
 }
 
 // ---------- selection & events ----------
@@ -369,5 +373,92 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === 'Delete') deactivate([...state.selA]);
 });
 window.addEventListener('beforeunload', (e) => { if (dirty()) e.returnValue = ''; });
+
+// ---------- game log and AI advisor ----------
+const cleanErr = (e) => String(e && e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
+const nameOf = (id) => state.mods.get(id)?.name || state.active.find((m) => m.id === id)?.name || id;
+async function readLog() {
+  $('#logBody').innerHTML = '<div class="lg-empty">Reading the game log…</div>';
+  try { state.log = await api.gameLog(state.game, state.active.map((m) => m.id)); }
+  catch (e) { state.log = null; $('#logBody').innerHTML = `<div class="lg-empty">Could not read the log: ${esc(cleanErr(e))}</div>`; return; }
+  $('#logBody').innerHTML = LogView.panelHtml(state.log, esc, nameOf, state.profile?.name) + '<div class="lg-ai" id="logAi" hidden></div>';
+  renderAdvice();
+  if (state.log.found) status(`Game log: ${state.log.report.totals.errors} errors, ${state.log.report.byMod.length} mods named in them.`);
+}
+function renderAdvice() {
+  const box = $('#logAi'); if (!box) return;
+  box.hidden = !state.advice;
+  box.innerHTML = state.advice ? LogView.suggestionsHtml(state.advice, esc, nameOf, state.active) : '';
+}
+function setLogOpen(open) {
+  state.logOpen = open;
+  $('#logPane').hidden = !open; $('#availPane').hidden = open;
+  $('#log').classList.toggle('on', open);
+  if (open) readLog();
+}
+function gotoMod(id) {
+  if (!state.active.some((m) => m.id === id)) return status(`${nameOf(id)} is not in the load order.`);
+  $('#activeSearch').value = ''; state.onlyBad = false; state.onlyProblems = false;
+  state.selA.clear(); state.selA.add(id); state.lastA = id; render();
+  const li = [...document.querySelectorAll('#activeList .mod')].find((x) => x.dataset.id === id);
+  if (li) { li.scrollIntoView({ block: 'center' }); li.classList.add('flash'); setTimeout(() => li.classList.remove('flash'), 1200); }
+}
+function applySuggestion(i) {
+  const s = state.advice?.advice?.suggestions[i]; if (!s) return;
+  const next = LogView.applySuggestion(state.active, s);
+  if (next) { commit(next); gotoMod(s.mod); status(`Moved ${nameOf(s.mod)}. Undo with Ctrl+Z; nothing is saved until you press Save.`); }
+  else if (s.action === 'deactivate') { deactivate([s.mod]); status(`Removed ${nameOf(s.mod)} from the load order. Undo with Ctrl+Z.`); }
+  else { gotoMod(s.mod); if (s.action === 'update') status(`Use ⟳ on ${nameOf(s.mod)} to look for an update.`); }
+}
+$('#log').onclick = () => setLogOpen(!state.logOpen);
+$('#closeLog').onclick = () => setLogOpen(false);
+$('#logBody').addEventListener('click', (e) => {
+  const g = e.target.closest('[data-goto]'); if (g) { e.preventDefault(); return gotoMod(g.dataset.goto); }
+  const b = e.target.closest('[data-sug]'); if (b) applySuggestion(+b.dataset.sug);
+});
+
+async function showKeyDlg(msg) {
+  const st = await api.advisorKeyStatus();
+  $('#keyState').textContent = msg || (st.saved ? 'A key is saved for Ask AI.' : 'No key saved yet.');
+  $('#keyDispatch').hidden = !st.dispatchAvailable; $('#keyRemove').hidden = !st.saved;
+  $('#keyInput').value = '';
+  if (!$('#keyDlg').open) $('#keyDlg').showModal();
+}
+async function keyAction(fn, done) {
+  try { await fn(); await showKeyDlg(done); } catch (e) { $('#keyState').textContent = cleanErr(e); }
+}
+$('#aiKey').onclick = () => showKeyDlg();
+$('#keySave').onclick = () => keyAction(() => api.setAdvisorKey($('#keyInput').value), 'Key saved.');
+$('#keyInput').onkeydown = (e) => { if (e.key === 'Enter') $('#keySave').click(); };
+$('#keyDispatch').onclick = () => keyAction(() => api.importDispatchKey(), "TS Dispatch's key is now used for Ask AI.");
+$('#keyRemove').onclick = () => keyAction(() => api.removeAdvisorKey(), 'Key removed.');
+$('#keyClose').onclick = () => $('#keyDlg').close();
+
+$('#askAi').onclick = async () => {
+  if (!state.profile) return;
+  let p;
+  try { p = await api.advisorPreview(state.game, state.profile.file, state.active.map((m) => m.id), state.findings || {}); }
+  catch (e) { return status(`Could not prepare the question: ${cleanErr(e)}`, true); }
+  if (!p.haveKey) return showKeyDlg('Add a Claude API key first. Ask AI uses your own key and account.');
+  $('#askInfo').textContent = `Sends ${p.sent.mods} mod names, ${state.log?.found ? 'the game log summary' : 'no game log (none found)'}`
+    + ` and ${p.sent.descriptions} mod descriptions to Claude: about ${p.estTokens.toLocaleString('en')} tokens, roughly $${Math.max(0.01, p.estCostUsd).toFixed(2)}.`
+    + ' Your profile name, Windows user name and folder paths are removed first.'
+    + (state.findings ? '' : ' Tip: run Check order first so its findings are included.');
+  $('#askDlg').showModal();
+};
+$('#askCancel').onclick = () => $('#askDlg').close();
+$('#askSend').onclick = async () => {
+  $('#askDlg').close();
+  status('Asking Claude… this can take a minute.');
+  $('#askAi').disabled = true;
+  try {
+    const r = await api.askAdvisor(state.game);
+    if (r.needKey) return showKeyDlg(r.message);
+    state.advice = r; renderAdvice();
+    $('#logAi')?.scrollIntoView({ block: 'start' });
+    status(r.ok ? `Claude suggested ${r.advice.suggestions.length} change${r.advice.suggestions.length === 1 ? '' : 's'}.` : r.message, !r.ok);
+  } catch (e) { status(`Ask AI failed: ${cleanErr(e)}`, true); }
+  finally { $('#askAi').disabled = false; }
+};
 
 loadGame();

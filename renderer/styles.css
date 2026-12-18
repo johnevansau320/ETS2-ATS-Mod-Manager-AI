@@ -24,6 +24,8 @@ input:focus, select:focus { outline: 1px solid var(--accent); }
 .panes { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px; }
 .pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
 .pane.active { border-color: #4f9a5f; }
+.pane[hidden] { display: none; }
+#logPane { border-color: var(--accent); }
 .ph { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
 .ph h2 { margin: 0 6px 0 2px; font-size: 13px; font-weight: 600; white-space: nowrap; }
 .count { color: var(--dim); font-weight: 400; }
@@ -83,3 +85,35 @@ dialog li span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space
 #problems.warn { color: #a9d1ff; border-color: #3f74ad; }
 #problems.on { background: #3f74ad; color: #0b1622; border-color: #3f74ad; }
 body.picking #activeList .mod { cursor: crosshair; }
+
+/* ---------- game log panel ---------- */
+.lg-body { overflow-y: auto; flex: 1; min-height: 0; padding: 6px 10px 10px; font-size: 12.5px; }
+.lg-sec { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.lg-sec:last-child { border-bottom: 0; }
+.lg-sec h3 { display: inline; margin: 0; font-size: 12.5px; font-weight: 600; }
+.lg-head { color: var(--dim); }
+.lg-head b { color: var(--text); }
+.lg-warn { color: var(--warn); }
+.lg-empty { padding: 16px 4px; color: var(--dim); }
+.lg-list { list-style: none; margin: 4px 0 0; padding: 0; }
+.lg-list li { padding: 2px 0; }
+.lg-mod { color: #9fd3f0; cursor: pointer; text-decoration: none; }
+a.lg-mod:hover { text-decoration: underline; }
+.lg-kind { margin: 4px 0 0 12px; color: var(--dim); }
+.lg-body pre { margin: 2px 0 4px 12px; padding: 4px 6px; background: rgba(0,0,0,.25); border-radius: 4px; white-space: pre-wrap; word-break: break-all; font-size: 11px; color: var(--dim); max-height: 140px; overflow: auto; }
+.lg-body details > summary { cursor: pointer; }
+.lg-body .sub { white-space: normal; }
+.lg-ai { margin-top: 8px; border-top: 2px solid var(--accent); padding-top: 4px; }
+.lg-summary { font-size: 13px; }
+.lg-sugs { list-style: none; margin: 6px 0; padding: 0; }
+.sug { background: var(--row); border-radius: 5px; padding: 6px 8px; margin-bottom: 4px; }
+.sug.applied { opacity: .55; }
+.sug-head { display: flex; align-items: center; gap: 8px; }
+.sug-head button { padding: 2px 8px; }
+.sug-reason { margin-top: 3px; }
+.lg-notes { margin: 4px 0; padding-left: 18px; color: var(--dim); }
+.mod.flash { outline: 2px solid var(--accent); outline-offset: -2px; }
+.key-row { display: flex; gap: 8px; margin: 8px 0; }
+.key-row input { flex: 1; }
+.key-state { color: var(--dim); }
+dialog button.danger { color: var(--warn); }

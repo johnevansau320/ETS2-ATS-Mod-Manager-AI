@@ -96,3 +96,5 @@ test('log order is bottom-up: same order as the profile means no difference', ()
 });
 
 test('logActive is the loaded order top -> bottom', () => assert.deepEqual(rep().logActive, IDS));
+
+test('session keeps the profile name the log was made with', () => assert.equal(rep().session.profileName, 'Demo-Driver_77'));

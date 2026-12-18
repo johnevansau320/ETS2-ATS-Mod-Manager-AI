@@ -25,6 +25,7 @@
   <button id="backup">Backup</button>
   <button id="launch">Launch</button>
   <button id="check" title="Find mods that override each other, have no effect or look out of position">Check order</button>
+  <button id="log" title="Read the game's last log: errors by mod, incompatible mods, change since the previous run, and AI suggestions">Log</button>
   <button id="save" class="primary" disabled>Save load order</button>
 </header>
 
@@ -39,6 +40,17 @@
       <button id="addAll" title="Activate all shown">Add all</button>
     </div>
     <ul class="list" id="availList" data-list="avail"></ul>
+  </section>
+
+  <section class="pane" id="logPane" hidden>
+    <div class="ph">
+      <h2>Game log</h2>
+      <span class="spacer"></span>
+      <button id="askAi" title="Send a summary of the load order and this log to Claude for suggestions (asks first)">Ask AI…</button>
+      <button id="aiKey" title="Claude API key for Ask AI">Key…</button>
+      <button id="closeLog" title="Close the game log">✕</button>
+    </div>
+    <div class="lg-body" id="logBody"></div>
   </section>
 
   <section class="pane active" id="activePane">
@@ -66,8 +78,24 @@
   <div class="dlg-actions"><button id="addFolder">Add folder…</button><span class="spacer"></span><button id="closeFolders">Done</button></div>
 </dialog>
 
+<dialog id="keyDlg">
+  <h3>Claude API key</h3>
+  <p class="hint">Ask AI uses your own Claude API key and your own account; usage is billed there (about $0.10–0.20 per question).
+    The key is stored encrypted for this Windows account and is never shown again. Get one at console.anthropic.com.</p>
+  <div class="key-state" id="keyState"></div>
+  <div class="key-row"><input id="keyInput" type="password" placeholder="sk-ant-…" autocomplete="off" spellcheck="false"><button id="keySave">Save key</button></div>
+  <div class="dlg-actions"><button id="keyDispatch">Use TS Dispatch's key</button><button id="keyRemove" class="danger">Remove key</button><span class="spacer"></span><button id="keyClose">Done</button></div>
+</dialog>
+
+<dialog id="askDlg">
+  <h3>Ask AI about this load order?</h3>
+  <p id="askInfo"></p>
+  <div class="dlg-actions"><span class="spacer"></span><button id="askCancel">Cancel</button><button id="askSend" class="primary">Send</button></div>
+</dialog>
+
 <footer class="status"><span id="status">Starting…</span></footer>
 <script src="orderutil.js"></script>
+<script src="logview.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
