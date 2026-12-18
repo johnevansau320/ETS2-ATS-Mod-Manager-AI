@@ -4,6 +4,8 @@ A compact mod manager for **Euro Truck Simulator 2** and **American Truck Simula
 
 ![Truck Mod Manager AI](docs/screenshot.png)
 
+**New in 1.3.2:** the cost shown before Ask AI sends is now realistic (it was about half the real cost).
+
 **New in 1.3.1:** an **Ask AI** button in the top bar opens the Game log and asks in one click.
 
 **New in 1.3.0:** this is *Truck Mod Manager AI*, a separate app from Truck Mod Manager (which keeps *Check order* without AI). Both can be installed side by side. On its first start the AI app copies Truck Mod Manager's settings (extra mod folders, rules); after that each app keeps its own. *Log* reads the game's last `game.log.txt` and shows its errors grouped by mod, incompatible mods, and what changed since the previous run. *Ask AI* (optional, with your own Claude API key) suggests load-order changes you can apply with one click.
@@ -34,7 +36,7 @@ A compact mod manager for **Euro Truck Simulator 2** and **American Truck Simula
   * the change since the previous run, once you have played again.
 * **Ask AI** (the cyan button in the top bar, or in the Game log panel) sends a summary to Claude and lists suggested changes (move above, move below, deactivate, find update, look at), each with its reason and the log lines or mod description it rests on. Click a suggestion to apply it; Undo puts it back; nothing is saved until *Save load order*.
   * **What is sent:** the load order (mod ids, names, versions, *Check order* findings), your own rules, the log summary, and each mod's own description text. **Removed first:** your profile name, Windows user name and folder paths. The app asks before each send and shows the size and rough cost.
-  * **Your own key:** Ask AI uses your own Claude API key and your own Anthropic account, billed there (typically about $0.10–0.20 per question with Claude Opus 5.5). No key ships with the app. Click **Key…** and paste a key from [console.anthropic.com](https://console.anthropic.com), or **Use TS Dispatch's key** if TS Dispatch on this PC already has one. The key is stored encrypted for your Windows account and is never shown again. Without a key, everything except Ask AI works.
+  * **Your own key:** Ask AI uses your own Claude API key and your own Anthropic account, billed there (typically about $0.20–0.40 per question with Claude Opus 5.5, depending on how many mods you have; the app shows its estimate before sending). No key ships with the app. Click **Key…** and paste a key from [console.anthropic.com](https://console.anthropic.com), or **Use TS Dispatch's key** if TS Dispatch on this PC already has one. The key is stored encrypted for your Windows account and is never shown again. Without a key, everything except Ask AI works.
   * The AI can be wrong, especially about specific map mods: the mod authors' own load-order instructions come first.
 * **Extra mod folders** (*Folders…*) for mods kept outside the game's own mod folder.
 * **Safe saving**: *Save load order* writes the profile's active-mod list only and makes a backup of `profile.sii` first. *Backup* saves a copy wherever you choose.

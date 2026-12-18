@@ -10,7 +10,7 @@ const { summarise, RunHistory, compareRuns } = require('./lib/logruns');
 const { makeScrubber } = require('./lib/scrub');
 const { copyEarlierSettings } = require('./lib/firstrun');
 const { matchOrder } = require('./lib/logreport');
-const { buildMessage, askAdvisor, validateAdvice, PRICE_IN, PRICE_OUT } = require('./lib/advisor');
+const { buildMessage, askAdvisor, validateAdvice, estimateCost } = require('./lib/advisor');
 const { KeyStore, hasCredentials, importDispatchKey, psUnprotect } = require('./lib/apikey');
 const { readModText } = require('./lib/modtext');
 const { evaluate } = require('./lib/compat');
@@ -202,7 +202,8 @@ ipcMain.handle('advisor-preview', (_e, game, profileFile, activeIds, findings) =
     report: currentReport(game, activeIds), comparison: lastLog[game]?.comparison || null, descriptions,
   }, scrub);
   pendingAdvice[game] = { text: msg.text, activeIds: [...activeIds] };
-  return { estTokens: msg.estTokens, estCostUsd: Math.round((msg.estTokens * PRICE_IN + 3000 * PRICE_OUT) * 100) / 100, sent: msg.sent, haveKey: hasCredentials(keys()) };
+  const est = estimateCost(msg.text);
+  return { estTokens: est.inputTokens, estCostUsd: est.usd, sent: msg.sent, haveKey: hasCredentials(keys()) };
 });
 
 function advisorClient() {

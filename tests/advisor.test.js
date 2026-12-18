@@ -102,3 +102,19 @@ test('API errors show the API message, not raw JSON', async () => {
   const r = await askAdvisor(fake(() => { throw Anthropic.APIError.generate(400, body, undefined, new Headers()); }).client, 'x');
   assert.equal(r.message, 'Claude API error 400: Your credit balance is too low to access the Anthropic API.');
 });
+
+test('estimateCost is calibrated to the real 1.3.1 call: 77k chars of message cost about $0.29', () => {
+  const { estimateCost } = require('../lib/advisor');
+  // Real run 2026-12-18: estTokens(chars/4) 19,307 -> actual 37,903 input + 6,885 output = $0.29.
+  const e = estimateCost('x'.repeat(19307 * 4));
+  assert.ok(e.inputTokens >= 37903 && e.inputTokens <= 42000, `input ${e.inputTokens}`);
+  assert.ok(e.usd >= 0.29 && e.usd <= 0.33, `usd ${e.usd}`);
+  assert.equal(e.usd, Math.round(e.usd * 100) / 100);
+});
+
+test('estimateCost never undercounts a small message below the fixed instructions and answer', () => {
+  const { estimateCost } = require('../lib/advisor');
+  const e = estimateCost('');
+  assert.ok(e.inputTokens >= 1500);
+  assert.ok(e.usd >= 0.14);
+});
