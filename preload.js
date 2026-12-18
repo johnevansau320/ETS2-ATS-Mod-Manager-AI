@@ -7,5 +7,8 @@ contextBridge.exposeInMainWorld('api', {
   gameVersion: call('game-version'), findUpdate: call('find-update'),
   backup: call('backup'), launch: call('launch'), reveal: call('reveal'), deleteMods: call('delete-mods'),
   checkOrder: call('check-order'), orderRules: call('order-rules'), setOrderRules: call('set-order-rules'),
+  gameLog: call('game-log'), advisorPreview: call('advisor-preview'), askAdvisor: call('ask-advisor'),
+  advisorKeyStatus: call('advisor-key-status'), setAdvisorKey: call('set-advisor-key'),
+  importDispatchKey: call('import-dispatch-key'), removeAdvisorKey: call('remove-advisor-key'),
   onCheckProgress: (cb) => { ipcRenderer.removeAllListeners('check-progress'); ipcRenderer.on('check-progress', (_e, p) => cb(p)); },
 });

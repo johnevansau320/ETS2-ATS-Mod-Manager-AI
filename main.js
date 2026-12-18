@@ -1,7 +1,16 @@
-const { app, BrowserWindow, ipcMain, shell, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog, safeStorage } = require('electron');
 const path = require('path');
 const fs = require('fs');
-const { GAMES, findProfiles, scanMods, gameVersion } = require('./lib/scan');
+const os = require('os');
+const Anthropic = require('@anthropic-ai/sdk').default;
+const { GAMES, findProfiles, scanMods, gameVersion, documentsDirs, steamRoots } = require('./lib/scan');
+const { parseLog } = require('./lib/gamelog');
+const { buildReport } = require('./lib/logreport');
+const { summarise, RunHistory, compareRuns } = require('./lib/logruns');
+const { makeScrubber } = require('./lib/scrub');
+const { buildMessage, askAdvisor, validateAdvice, PRICE_IN, PRICE_OUT } = require('./lib/advisor');
+const { KeyStore, importDispatchKey, psUnprotect } = require('./lib/apikey');
+const { readModText } = require('./lib/modtext');
 const { evaluate } = require('./lib/compat');
 const sii = require('./lib/sii');
 const { FileListCache, modFileSet } = require('./lib/modfiles');
@@ -118,6 +127,95 @@ ipcMain.handle('set-order-rules', (_e, game, rules) => {
   return readRules(readSettings(), game);
 });
 ipcMain.handle('game-version', (_e, game) => gameVersion(game, docs()));
+
+// ---------- game log and AI advisor ----------
+// The log is read only. Advisor text is built here, scrubbed of personal details, and sent only on Ask AI.
+// The API key lives encrypted in settings.json and never reaches the page.
+const writeSettings = (s) => { fs.mkdirSync(path.dirname(settingsFile()), { recursive: true }); fs.writeFileSync(settingsFile(), JSON.stringify(s, null, 2)); };
+const keys = () => new KeyStore(readSettings, writeSettings, safeStorage);
+let runHistory = null;
+const history = () => runHistory || (runHistory = new RunHistory(path.join(app.getPath('userData'), 'logruns.json')));
+const lastLog = {};          // game -> { report, comparison }
+const pendingAdvice = {};    // game -> { text, activeIds } built by advisor-preview, sent by ask-advisor
+const descCache = new Map(); // mod file + description path -> text | null
+
+function logPath(game) {
+  const d = documentsDirs(game, docs())[0] || path.join(docs(), GAMES[game].docs);
+  return path.join(d, 'game.log.txt');
+}
+
+ipcMain.handle('game-log', (_e, game, activeIds) => {
+  const p = logPath(game);
+  let text, st;
+  try { st = fs.statSync(p); text = fs.readFileSync(p, 'utf8'); } catch { delete lastLog[game]; return { found: false, path: p }; }
+  const mods = [...(lastScan[game]?.mods.values() || [])];
+  const report = buildReport(parseLog(text), mods, activeIds);
+  const { previous, current } = history().record(game, summarise(report, st));
+  const comparison = previous ? compareRuns(current, previous) : null;
+  lastLog[game] = { report, comparison };
+  return { found: true, path: p, when: st.mtimeMs, report, comparison };
+});
+
+function descriptionOf(mod) {
+  if (!mod || !mod.descriptionFile) return null;
+  const k = mod.file + '|' + mod.descriptionFile;
+  if (!descCache.has(k)) descCache.set(k, readModText(mod, mod.descriptionFile));
+  return descCache.get(k);
+}
+
+ipcMain.handle('advisor-preview', (_e, game, profileFile, activeIds, findings) => {
+  const scan = lastScan[game] || { mods: new Map(), ver: null };
+  const profile = findProfiles(game, docs()).find((p) => p.file === profileFile);
+  const steamDirs = [...new Set([...steamRoots(), ...[...scan.mods.values()].map((m) => (/^(.*?)[\\/]steamapps[\\/]/i.exec(m.file || '') || [])[1]).filter(Boolean)])];
+  const scrub = makeScrubber({
+    profileName: profile?.name, profileDir: profile ? path.basename(profile.dir) : null,
+    userName: os.userInfo().username, docsDir: docs(), steamDirs,
+  });
+  const active = activeIds.map((id) => {
+    const m = scan.mods.get(id);
+    return { id, name: m?.name || id, version: m?.version || '', findings: ((findings || {})[id] || []).map((f) => f.text).filter(Boolean) };
+  });
+  const descriptions = {};
+  for (const id of activeIds) { const t = descriptionOf(scan.mods.get(id)); if (t) descriptions[id] = t; }
+  const msg = buildMessage({
+    game, version: scan.ver, active, rules: readRules(readSettings(), game),
+    report: lastLog[game]?.report || null, comparison: lastLog[game]?.comparison || null, descriptions,
+  }, scrub);
+  pendingAdvice[game] = { text: msg.text, activeIds: [...activeIds] };
+  return { estTokens: msg.estTokens, estCostUsd: Math.round((msg.estTokens * PRICE_IN + 3000 * PRICE_OUT) * 100) / 100, sent: msg.sent, haveKey: keys().has() };
+});
+
+function advisorClient() {
+  const key = keys().get();
+  if (key) return new Anthropic({ apiKey: key });
+  if (process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN) return new Anthropic();
+  return null;
+}
+
+ipcMain.handle('ask-advisor', async (_e, game) => {
+  const pending = pendingAdvice[game];
+  if (!pending) return { ok: false, message: 'Nothing to send yet.' };
+  let r;
+  if (process.env.TMM_FAKE_ADVICE) {                       // test hook: a canned answer, no network
+    r = { ok: true, advice: JSON.parse(fs.readFileSync(process.env.TMM_FAKE_ADVICE, 'utf8')), usage: { input: 0, output: 0 }, costUsd: 0 };
+  } else {
+    const client = advisorClient();
+    if (!client) return { ok: false, needKey: true, message: 'Add a Claude API key first.' };
+    r = await askAdvisor(client, pending.text);
+  }
+  if (!r.ok) return r;
+  const { advice, hidden } = validateAdvice(r.advice, pending.activeIds);
+  return { ...r, advice, hidden };
+});
+
+ipcMain.handle('advisor-key-status', () => {
+  const ad = app.getPath('appData');
+  const dispatchAvailable = ['TS-Dispatch', 'ETS2-ATS-Dispatch'].some((f) => fs.existsSync(path.join(ad, f, 'settings.json')));
+  return { saved: keys().has(), dispatchAvailable };
+});
+ipcMain.handle('set-advisor-key', (_e, key) => { keys().set(key); return true; });
+ipcMain.handle('import-dispatch-key', async () => { keys().set(await importDispatchKey(app.getPath('appData'), psUnprotect)); return true; });
+ipcMain.handle('remove-advisor-key', () => { keys().remove(); return true; });
 
 // Find-update links: built here from validated pieces; only https URLs are opened.
 ipcMain.handle('find-update', (_e, kind, game, mod) => {
