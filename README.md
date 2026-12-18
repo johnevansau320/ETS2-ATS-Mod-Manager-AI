@@ -6,6 +6,8 @@ A compact mod manager for **Euro Truck Simulator 2** and **American Truck Simula
 
 ![Truck Mod Manager](docs/screenshot.png)
 
+**New in 1.3.0:** *Log* reads the game's last `game.log.txt` and shows its errors grouped by mod, incompatible mods, and what changed since the previous run. *Ask AI* (optional, with your own Claude API key) suggests load-order changes you can apply with one click.
+
 **New in 1.2.0:** *Check order* finds mods that override each other, mods that have no effect, and fixes or patches that sit below the mod they change.
 
 ## Features
@@ -23,6 +25,17 @@ A compact mod manager for **Euro Truck Simulator 2** and **American Truck Simula
   * **CAN'T CHECK**: the mod's file names are hidden on purpose (locked mods), so it can't be compared.
 
   Right-click a mod and choose **Keep above…**, then click another mod, to make your own rule. The ⚑ button filters the list to mods with problems. Nothing moves unless you click, and nothing is saved until *Save load order*. Results update as you reorder. The first check reads every active mod; after that, unchanged mods are remembered. The check compares files with the same path: two mods that change the same truck from differently named files are not detected.
+* **Log** opens the *Game log* panel (in place of *Available*) for the selected game. It reads `game.log.txt` from the game's Documents folder (read only) and shows:
+  * when the log was written, how long the session ran, and the error and warning counts;
+  * whether the mods the game loaded match the profile shown (and which profile the log was made with if it was another one);
+  * mods the game reported as incompatible;
+  * errors that name a mod's files, grouped by mod (click a name to find it in the load order);
+  * all other errors and warnings, folded and grouped by kind. Big map setups always have many of these; most are harmless;
+  * the change since the previous run, once you have played again.
+* **Ask AI** (in the Game log panel) sends a summary to Claude and lists suggested changes (move above, move below, deactivate, find update, look at), each with its reason and the log lines or mod description it rests on. Click a suggestion to apply it; Undo puts it back; nothing is saved until *Save load order*.
+  * **What is sent:** the load order (mod ids, names, versions, *Check order* findings), your own rules, the log summary, and each mod's own description text. **Removed first:** your profile name, Windows user name and folder paths. The app asks before each send and shows the size and rough cost.
+  * **Your own key:** Ask AI uses your own Claude API key and your own Anthropic account, billed there (typically about $0.10–0.20 per question with Claude Opus 5.5). No key ships with the app. Click **Key…** and paste a key from [console.anthropic.com](https://console.anthropic.com), or **Use TS Dispatch's key** if TS Dispatch on this PC already has one. The key is stored encrypted for your Windows account and is never shown again. Without a key, everything except Ask AI works.
+  * The AI can be wrong, especially about specific map mods: the mod authors' own load-order instructions come first.
 * **Extra mod folders** (*Folders…*) for mods kept outside the game's own mod folder.
 * **Safe saving**: *Save load order* writes the profile's active-mod list only and makes a backup of `profile.sii` first. *Backup* saves a copy wherever you choose.
 * **Launch** starts the game through Steam.
@@ -37,7 +50,7 @@ The installer isn't code-signed, so Windows SmartScreen may say *Windows protect
 
 1. Close the game (it rewrites the profile when it exits).
 2. Choose **ETS2** or **ATS** and your profile.
-3. Add, remove and reorder mods (click **Check order** to spot conflicts), then click **Save load order**.
+3. Add, remove and reorder mods (click **Check order** to spot conflicts, **Log** to see what the game reported last time), then click **Save load order**.
 4. Start the game; the Mod Manager in the game shows the new order.
 
 If a profile is saved in the game's binary format, the app says so: set `g_save_format "2"` in the game's `config.cfg`, load the profile in the game once, then try again.
@@ -52,6 +65,7 @@ Needs Node.js 20 or later.
 npm install
 npm start            # run
 npm test             # unit tests
+# optional, against a real log:  TMM_REAL_LOG=".../game.log.txt" npm test
 npm run installer    # dist\ (portable) and release\ (installer)
 ```
 
