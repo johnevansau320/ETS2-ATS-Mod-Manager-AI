@@ -5,8 +5,8 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "package": "electron-packager . \"Truck Mod Manager\" --platform=win32 --arch=x64 --out=dist --overwrite --prune=true --icon=build/icon.ico --ignore=^/dist --ignore=^/release --ignore=\"Start Mod Manager.bat\" --ignore=icon-source.webp",
-    "installer": "npm run package && electron-builder --win nsis --prepackaged \"dist/Truck Mod Manager-win32-x64\" --publish never",
+    "package": "electron-packager . \"Truck Mod Manager AI\" --platform=win32 --arch=x64 --out=dist --overwrite --prune=true --icon=build/icon.ico --ignore=^/dist --ignore=^/release --ignore=\"Start Mod Manager.bat\" --ignore=icon-source.webp",
+    "installer": "npm run package && electron-builder --win nsis --prepackaged \"dist/Truck Mod Manager AI-win32-x64\" --publish never",
     "test": "node --test \"tests/**/*.test.js\""
   },
   "license": "MIT",
@@ -20,10 +20,10 @@
     "adm-zip": "^0.6.1",
     "zod": "^4.6.7"
   },
-  "productName": "Truck Mod Manager",
+  "productName": "Truck Mod Manager AI",
   "build": {
     "appId": "com.local.truckmodmanager",
-    "productName": "Truck Mod Manager",
+    "productName": "Truck Mod Manager AI",
     "directories": {
       "output": "release"
     },
@@ -40,7 +40,7 @@
       "createStartMenuShortcut": true,
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico",
-      "shortcutName": "Truck Mod Manager"
+      "shortcutName": "Truck Mod Manager AI"
     }
   },
   "author": "kajotech"

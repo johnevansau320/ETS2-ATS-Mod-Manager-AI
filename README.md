@@ -1,12 +1,12 @@
 <img src="docs/icon.png" width="96" align="right" alt="">
 
-# Truck Mod Manager
+# Truck Mod Manager AI
 
 A compact mod manager for **Euro Truck Simulator 2** and **American Truck Simulator** on Windows. It shows every mod you have installed next to your profile's load order, so you can sort, enable and disable mods faster than in the game's own Mod Manager.
 
-![Truck Mod Manager](docs/screenshot.png)
+![Truck Mod Manager AI](docs/screenshot.png)
 
-**New in 1.3.0:** *Log* reads the game's last `game.log.txt` and shows its errors grouped by mod, incompatible mods, and what changed since the previous run. *Ask AI* (optional, with your own Claude API key) suggests load-order changes you can apply with one click.
+**New in 1.3.0:** the app is now called *Truck Mod Manager AI*. It installs over Truck Mod Manager and keeps its settings. *Log* reads the game's last `game.log.txt` and shows its errors grouped by mod, incompatible mods, and what changed since the previous run. *Ask AI* (optional, with your own Claude API key) suggests load-order changes you can apply with one click.
 
 **New in 1.2.0:** *Check order* finds mods that override each other, mods that have no effect, and fixes or patches that sit below the mod they change.
 
@@ -42,7 +42,7 @@ A compact mod manager for **Euro Truck Simulator 2** and **American Truck Simula
 
 ## Install
 
-Download **TruckModManagerSetup-<version>.exe** from the [latest release](../../releases/latest) and run it, or use the portable zip (unzip anywhere and run `Truck Mod Manager.exe`).
+Download **Truck Mod Manager AI Setup <version>.exe** from the [latest release](../../releases/latest) and run it, or use the portable zip (unzip anywhere and run `Truck Mod Manager AI.exe`).
 
 The installer isn't code-signed, so Windows SmartScreen may say *Windows protected your PC*: click **More info**, then **Run anyway**.
 

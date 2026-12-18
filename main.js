@@ -18,12 +18,16 @@ const { FileListCache, modFileSet } = require('./lib/modfiles');
 const { checkOrder } = require('./lib/ordercheck');
 const { readRules, writeRules } = require('./lib/settings');
 
+// Renamed to Truck Mod Manager AI in 1.3.0: keep using the settings folder of earlier versions
+// (extra mod folders, rules, caches). A --user-data-dir given on the command line still wins.
+if (!app.commandLine.hasSwitch('user-data-dir')) app.setPath('userData', path.join(app.getPath('appData'), 'Truck Mod Manager'));
+
 const docs = () => app.getPath('documents');
 
 function createWindow() {
   const win = new BrowserWindow({
     width: 1280, height: 820, minWidth: 900, minHeight: 560,
-    icon: path.join(__dirname, 'build', 'icon.png'), backgroundColor: '#14171c', autoHideMenuBar: true, title: 'Truck Mod Manager',
+    icon: path.join(__dirname, 'build', 'icon.png'), backgroundColor: '#14171c', autoHideMenuBar: true, title: 'Truck Mod Manager AI',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false },
   });
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
